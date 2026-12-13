@@ -1801,6 +1801,7 @@
       b.addEventListener('click', () => {
         if (patronColoresOff.has(k)) patronColoresOff.delete(k); else patronColoresOff.add(k);
         b.classList.toggle('off', patronColoresOff.has(k));
+        if (typeof programarPatron === 'function') programarPatron();
       });
       cont.appendChild(b);
     });
