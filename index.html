@@ -10,199 +10,6 @@
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Roboto+Condensed:ital,wght@0,100..900;1,100..900&display=swap" rel="stylesheet">
-
-<!--
-  ============================================================
-  GUÍA RÁPIDA DE PERSONALIZACIÓN
-  ============================================================
-
-  0) QUÉ CAMBIÓ RESPECTO A LA VERSIÓN CON LEAFLET
-     El mapa base ahora es MapLibre GL JS (WebGL), que permite
-     inclinar (pitch) y rotar (bearing) la vista. Los puntos, los
-     nombres, las conexiones y las líneas verticales se dibujan
-     encima con la misma cámara, así que siguen "pegados" al
-     territorio al inclinar, rotar o hacer zoom. Los puntos siguen
-     siendo elementos HTML planos (mismas formas, mismo borde,
-     mismas imágenes SVG/PNG): no se deforman con la perspectiva.
-
-  1) ASIGNACIÓN DE FORMAS "VARIADAS"
-     Array "asignacionFormas": una forma por universidad, en el
-     mismo orden que el array "universidades". El switch
-     "Formas variadas" alterna entre usar este array o forzar
-     círculo para todas. Formas válidas: circulo, cuadrado,
-     rombo, hexagono, estrella, trefoil, astroide, cuatrifolio.
-
-  2) OVERRIDES INDIVIDUALES (sección "Personalizar cada
-     universidad" del panel, plegada por default)
-     Todo lo que toques ahí (forma, color, imagen subida) se
-     guarda en formaOverride / colorOverride / imagenOverride y
-     tiene prioridad sobre TODO lo demás (color por zona,
-     formas variadas, etc). Esto vive solo en el navegador
-     mientras tengas la página abierta: si querés que un ajuste
-     quede fijo en el archivo para siempre, copiá el valor
-     resultante a mano en "asignacionFormas" o
-     "coloresIndividuales" más abajo en este script.
-     Las imágenes subidas (SVG o PNG) tampoco quedan guardadas
-     en el archivo — es una vista previa de tu sesión actual.
-
-  3) BORDE DE LOS PUNTOS
-     "colorBorde" define el color; el switch lo prende/apaga.
-     Técnicamente se dibuja como dos capas de la misma forma
-     (una de fondo con el color del borde, y adentro la forma
-     real más chica) para que el contorno seco siga cualquier
-     silueta, no solo círculos.
-
-  4) TAMAÑOS
-     "sliderTamano" llega hasta 80px y "sliderGrosor" (grosor de
-     líneas) hasta 15px, pensado para uso artístico, no solo
-     funcional. El tamaño es en píxeles de pantalla: no cambia
-     con la perspectiva.
-
-  5) MAPAS DE FONDO
-     "selectBasemap" tiene 5 estilos, todos gratis y sin API
-     key: gris claro, gris oscuro, satelital y terreno (los 4
-     de Esri, sin nombres de calles/localidades) y OpenStreetMap
-     estándar (con todos los nombres). El switch "Blanco y
-     negro" desatura la capa activa y se puede combinar con
-     cualquiera de los 5. Para agregar otro fondo raster, sumá
-     una entrada al objeto BASEMAPS.
-
-  6) CONEXIONES DESACTIVADAS
-     Si apagás "Mostrar conexiones", el resto de los controles
-     de esa sección se ven atenuados y no responden — es solo
-     una clase CSS (.disabled-block) en el contenedor
-     "#conexionesExtra".
-
-  7) PERSPECTIVA
-     Presets Plana (0°) / Inclinada / Rasante / 90° (vista lateral,
-     con la cámara a ras del suelo), sliders de inclinación (0–90°)
-     y rotación (±180°). Con el mouse: clic derecho (o Ctrl) +
-     arrastrar. En pantallas táctiles: dos dedos. Valores
-     iniciales en "VISTA_INICIAL".
-     "Lente" es el campo visual de la cámara: con un lente ancho
-     (37°, el normal) las líneas verticales se abren en abanico
-     desde el centro de la pantalla; con un lente cerrado
-     ("Ortogonal", 2°) todas las verticales se ven paralelas. El
-     motor de MapLibre no dibuja con lentes muy cerrados a
-     inclinaciones altas, así que el mínimo sube solo (2° hasta
-     60° de inclinación, 3° hasta 75°, 10° por encima; ver
-     fovMinimo) y se recupera al bajar la inclinación.
-     Con inclinación de 80° o más la navegación cambia (ver
-     PITCH_NAV_ALTO): zoom alrededor del centro, arrastre propio
-     y sin doble clic ni teclado, porque los controles nativos
-     fallan con el suelo casi de canto.
-
-  8) ALTURA DE LOS PUNTOS
-     "Altura" eleva TODOS los puntos la misma cantidad de metros
-     sobre el terreno (0 = pegados al suelo, como en la versión
-     plana). La línea vertical une cada punto con su ubicación
-     real en el suelo; se puede ocultar y cambiar color, grosor
-     y opacidad. Para que la altura dependa de un dato (por
-     ejemplo cantidad de carreras), reemplazá estado.alto por un
-     valor por universidad en la función "altoDe(u)".
-
-  9) CONEXIONES EN 3D
-     "Nivel de conexiones": en altura (unen los puntos elevados)
-     o en el suelo. "Arco de las conexiones" suma una panza
-     vertical entre punto y punto. Funciona con líneas curvas,
-     malla completa y los tres estilos de trazo.
-
- 10) SOMBRA EN EL SUELO (experimental)
-     Mancha difusa bajo cada punto elevado, que se aplasta según
-     la inclinación. Es un recurso visual, no una sombra
-     proyectada real.
-
- 11) ZONAS
-     Sección "Zonas": el interruptor muestra/oculta cada zona
-     (puntos, nombres, líneas verticales y las conexiones que
-     tocan esa zona); "solo" deja visible únicamente esa zona; el
-     círculo de color cambia el color de la zona en el modo "Por
-     zona". Estado en estado.zonasVisibles y coloresPorZona.
-
- 12) COLOR Y FORMA GLOBALES
-     Color: "Por zona", "Individual" (un color por universidad,
-     con opción aleatoria) o "Uno solo". Forma: un selector para
-     que todos los puntos sean iguales, o "Variadas" (usa
-     asignacionFormas). Elegir una opción global borra los ajustes
-     individuales de ese tipo (forma o color); el botón "Quitar
-     todos los ajustes individuales" borra además las imágenes.
- 13) CÁMARA Y NAVEGACIÓN
-     "Cámara a la altura de los puntos" sube la cámara a la altura
-     de los puntos: a 90° quedan todos sobre la línea del horizonte
-     y el zoom no los saca de la pantalla. El zoom es hacia el
-     centro de la pantalla (hay un interruptor para volver al zoom
-     hacia el cursor) y el centro del mapa no puede alejarse más de
-     ~40 km de las universidades (constante LIMITES).
-
-     Con la cámara elevada, MapLibre inclina pivotando sobre el suelo
-     y desplaza el mapa cientos de km, así que la inclinación con
-     mouse o dedos se desactiva (aplicarGestosInclinacion); se cambia
-     con el slider o los botones. Las animaciones de vista usan
-     animarVista (no map.easeTo) por la misma razón.
-
- 14) AJUSTES PREESTABLECIDOS
-     Desplegable fijo arriba del panel: Estándar, Unicon y Unicon con
-     nombres. Están definidos en PRESET_ESTANDAR / PRESET_UNICON /
-     PRESETS (al final del script). Cada uno es completo (vista,
-     zoom, rotación, colores de zona, color de fondo, tamaño de texto,
-     etc.) y se aplica moviendo los controles del panel. El
-     desplegable pasa a "Personalizado" cuando movés cualquier otro
-     control. Para crear otro, sumá una entrada a PRESETS y una
-     <option> en #selectPreset.
-
- 15) NOMBRES
-     Fuente Roboto Condensed. "Nombres en vertical" los coloca sobre
-     el punto, leyéndose de abajo hacia arriba (CSS en
-     body.nombres-vertical). "Tamaño del texto" (8–40 px) cambia la
-     variable CSS --tam-texto.
-
- 16) ROTACIÓN EN BUCLE Y GRABACIÓN
-     "Girar" rota el mapa a velocidad constante (duración de una
-     vuelta y sentido configurables; se detiene al tocar el mapa).
-     "Grabar una vuelta" oculta la interfaz, graba la pestaña con
-     getDisplayMedia + MediaRecorder durante exactamente una vuelta
-     (se corta un cuadro antes de cerrar, para que el empalme del
-     bucle sea continuo) y descarga el video (WebM en Chrome/Edge,
-     MP4 en Safari). Hay que elegir "Esta pestaña" en el aviso del
-     navegador. La tecla H oculta/muestra la interfaz (modo limpio),
-     sirve también para grabar con OBS o la grabación del sistema.
-     Con mapa de fondo visible, la atribución de Esri/OSM queda
-     oculta en el video: conviene sumarla en los créditos.
-
- 17) PANEL EN ACORDEONES
-     Cada grupo es un <details class="grupo">; al abrir uno se cierran
-     los demás (ver "ACORDEONES" en el script). Para agregar un
-     control, ponelo dentro del .grupo-body que corresponda.
-
- 18) PALETA RÁPIDA DE COLORES
-     Al tocar cualquier <input type="color"> aparece una paleta con
-     los colores de la constante PALETA (más "Otro color…" para el
-     selector normal del navegador). Funciona también con los
-     selectores que se crean por código.
-
- 19) COLOR DE FONDO
-     "Fondo y mapa" > "Color de fondo" cambia el fondo del mapa (se ve
-     donde no hay mapa base). Los ajustes Unicon lo ponen en blanco
-     puro (#FFFFFF); el Estándar usa #F0EFEA.
-
- 20) PATRÓN (EXPORTAR)
-     Grupo "Patrón (exportar)": repite la nube de 16 puntos en un
-     lienzo de tamaño fijo, cada copia con inclinación y rotación al
-     azar (rangos configurables) pero con la misma lente. Distribución:
-     grilla, ladrillo (horizontal o vertical) o al azar. Separación
-     1× = las copias se tocan, menos = se pisan. Color: como en el
-     mapa, o al azar (de la paleta rápida) por copia, por zona o por
-     punto. Contenido: puntos, conexiones y nombres. "Ver patrón"
-     muestra una vista previa que se actualiza sola; PNG, JPG y SVG se
-     descargan al tamaño del lienzo. Con la misma semilla y los mismos
-     ajustes sale siempre el mismo patrón (el nombre del archivo la
-     incluye). Usa la forma, borde, tamaño, color, conexiones y
-     nombres del panel. No incluye imágenes por universidad, líneas
-     verticales ni sombra. Máximo 1200 copias (COPIAS_MAX). Para el
-     SVG la fuente Roboto Condensed tiene que estar instalada.
-  ============================================================
--->
-
 <style>
   :root{
     --bg: #F0EFEA;
@@ -211,9 +18,9 @@
     --ink-soft: rgba(33,31,27,0.55);
     --line: rgba(33,31,27,0.22);
     --panel-bg: rgba(240,239,234,0.94);
-    --zona-norte: #F7A348;
-    --zona-oeste: #90ADF1;
-    --zona-sur: #CCB2FF;
+    --zona-norte: #0084D4;
+    --zona-oeste: #FE4D02;
+    --zona-sur: #FBC503;
     --font: 'IBM Plex Sans', sans-serif;
   }
   *{ box-sizing: border-box; }
@@ -526,9 +333,9 @@
     <summary>Zonas</summary>
     <div class="grupo-body">
       <div id="zonasLista">
-        <div class="zona-row" data-zona="norte"><input type="color" class="zona-color" data-zona="norte" value="#F7A348" title="Color de la zona"><span class="zona-nombre">Zona Norte<em></em></span><button type="button" class="btn-mini btn-solo" data-zona="norte">solo</button><div class="switch on zona-switch" data-zona="norte"></div></div>
-        <div class="zona-row" data-zona="oeste"><input type="color" class="zona-color" data-zona="oeste" value="#90ADF1" title="Color de la zona"><span class="zona-nombre">Zona Oeste<em></em></span><button type="button" class="btn-mini btn-solo" data-zona="oeste">solo</button><div class="switch on zona-switch" data-zona="oeste"></div></div>
-        <div class="zona-row" data-zona="sur"><input type="color" class="zona-color" data-zona="sur" value="#CCB2FF" title="Color de la zona"><span class="zona-nombre">Zona Sur<em></em></span><button type="button" class="btn-mini btn-solo" data-zona="sur">solo</button><div class="switch on zona-switch" data-zona="sur"></div></div>
+        <div class="zona-row" data-zona="norte"><input type="color" class="zona-color" data-zona="norte" value="#0084D4" title="Color de la zona"><span class="zona-nombre">Zona Norte<em></em></span><button type="button" class="btn-mini btn-solo" data-zona="norte">solo</button><div class="switch on zona-switch" data-zona="norte"></div></div>
+        <div class="zona-row" data-zona="oeste"><input type="color" class="zona-color" data-zona="oeste" value="#FE4D02" title="Color de la zona"><span class="zona-nombre">Zona Oeste<em></em></span><button type="button" class="btn-mini btn-solo" data-zona="oeste">solo</button><div class="switch on zona-switch" data-zona="oeste"></div></div>
+        <div class="zona-row" data-zona="sur"><input type="color" class="zona-color" data-zona="sur" value="#FBC503" title="Color de la zona"><span class="zona-nombre">Zona Sur<em></em></span><button type="button" class="btn-mini btn-solo" data-zona="sur">solo</button><div class="switch on zona-switch" data-zona="sur"></div></div>
       </div>
       <div class="fila-botones"><button type="button" class="btn-mini" id="btnTodasZonas">Mostrar todas</button></div>
       <p class="hint">El interruptor muestra u oculta la zona (puntos, nombres, líneas y conexiones). El círculo de color define el color de la zona en el modo "Por zona".</p>
@@ -770,7 +577,7 @@
   function todosLosPares(n){ const r=[]; for(let i=0;i<n;i++) for(let j=i+1;j<n;j++) r.push([i,j]); return r; }
   const PARES_TODOS = todosLosPares(universidades.length);
 
-  const coloresPorZona = { norte: "#F7A348", oeste: "#90ADF1", sur: "#CCB2FF" };
+  const coloresPorZona = { norte: "#0084D4", oeste: "#FE4D02", sur: "#FBC503" };
   const coloresIndividuales = {
     UNDAV: "#004395", UNTREF: "#24639a", UNSO: "#003363", UNLZ: "#0004f6",
     UNAJ: "#2799d6", UNQ: "#c4122e", UNLa: "#8e0028", UNPAZ: "#20386d",
@@ -1821,7 +1628,7 @@
   // ---- PALETA RÁPIDA DE COLORES ----
   // Al tocar cualquier selector de color (los fijos y los que se crean después) aparece esta paleta;
   // "Otro color…" abre el selector normal del navegador. Para cambiar los colores, editá PALETA.
-  const PALETA = ['#F7A348', '#90ADF1', '#CCB2FF', '#F4F470', '#211F1B', '#000000', '#FFFFFF'];
+  const PALETA = ['#0084D4', '#FE4D02', '#FBC503', '#FDA5A1', '#211F1B', '#000000', '#FFFFFF'];
   const paletaPop = document.createElement('div');
   paletaPop.id = 'paletaPop';
   const filaSw = document.createElement('div');
@@ -2296,7 +2103,7 @@
     camSigue: true, alto: 5000, lineaVertical: true, colorStem: '#211F1B', opacidadStem: 55, grosorStem: 1.2, sombra: false,
     // zonas, color y forma
     zonasTodas: true, colorMode: 'zona', colorUnico: '#000000', forma: 'circulo',
-    colorZona: { norte: '#F7A348', oeste: '#90ADF1', sur: '#CCB2FF' },
+    colorZona: { norte: '#0084D4', oeste: '#FE4D02', sur: '#FBC503' },
     borde: true, colorBorde: '#F0EFEA', puntos: true, nombres: true, nombresVertical: false, tamano: 11, tamanoTexto: 12,
     // conexiones
     conexiones: true, nivelConexion: 'altura', arco: 0, mesh: false, curva: false,
