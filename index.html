@@ -10,6 +10,7 @@
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Roboto+Condensed:ital,wght@0,100..900;1,100..900&display=swap" rel="stylesheet">
+
 <style>
   :root{
     --bg: #F0EFEA;
@@ -1777,10 +1778,7 @@
 
   // Colores al azar: la paleta rápida, sin el color que coincide con el fondo (se vería invisible)
   function paletaPatron(fondo){
-    const bg = (fondo || '').toLowerCase();
-    const todos = PALETA.map(c => c.toLowerCase());
-    const util = todos.filter(c => c !== bg);
-    return util.length ? util : todos;
+    return PALETA.map(c => c.toLowerCase());
   }
 
   // Lee los controles del panel
