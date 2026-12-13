@@ -158,6 +158,10 @@
     box-shadow: 0 6px 20px rgba(0,0,0,0.16); padding:8px;
   }
   #paletaPop .fila-sw{ display:flex; gap:6px; }
+  .patron-sw{ display:flex; gap:8px; flex-wrap:wrap; margin:4px 0 6px; }
+  .patron-sw button{ width:26px; height:26px; border-radius:50%; border:1px solid rgba(33,31,27,0.35); padding:0; cursor:pointer; position:relative; }
+  .patron-sw button.off{ opacity:0.3; }
+  .patron-sw button.off::after{ content:''; position:absolute; left:50%; top:-3px; width:1.5px; height:32px; background:#211F1B; transform:translateX(-50%) rotate(45deg); }
   #paletaPop .sw{ width:24px; height:24px; border-radius:5px; border:1px solid rgba(33,31,27,0.35); cursor:pointer; padding:0; }
   #paletaPop .sw.sel{ outline:2px solid var(--ink); outline-offset:1px; }
   #paletaPop .otro{
@@ -377,7 +381,7 @@
 
       <div class="section-title">Aspecto</div>
       <div class="toggle-row"><span class="toggle-label">Mostrar puntos</span><div class="switch on" id="togglePoints"></div></div>
-      <div class="toggle-row"><span class="toggle-label">Mostrar borde</span><div class="switch on" id="toggleBorde"></div></div>
+      <div class="toggle-row"><span class="toggle-label">Mostrar borde</span><div class="switch" id="toggleBorde"></div></div>
       <input type="color" id="colorBorde" value="#F0EFEA">
       <div class="slider-row">
         <div class="slider-row-label"><span>Tamaño de los puntos</span><span id="valTamano">11px</span></div>
@@ -500,6 +504,9 @@
         <option value="zona">Uno al azar por zona</option>
         <option value="punto">Uno al azar por punto</option>
       </select>
+      <div class="slider-row-label"><span>Colores al azar</span></div>
+      <div id="patronSwatches" class="patron-sw"></div>
+      <p class="hint">Tocá un color para sacarlo o ponerlo. Vale para los modos al azar.</p>
 
       <div class="section-title">Contenido</div>
       <div class="toggle-row"><span class="toggle-label">Puntos</span><div class="switch on" id="togglePatronPuntos"></div></div>
@@ -630,7 +637,7 @@
     formaGlobal: "circulo",     // "variadas" | circulo | cuadrado | rombo | hexagono | estrella | trefoil | astroide | cuatrifolio
     zonasVisibles: { norte: true, oeste: true, sur: true },
     aleatorioIndividual: false,
-    conBorde: true,
+    conBorde: false,
     colorBorde: "#F0EFEA",
     pointSize: 11,
     tamanoTexto: 12,         // px, nombres de las universidades
@@ -1777,9 +1784,28 @@
   }
 
   // Colores al azar: la paleta rápida, sin el color que coincide con el fondo (se vería invisible)
+  const patronColoresOff = new Set();
   function paletaPatron(fondo){
-    return PALETA.map(c => c.toLowerCase());
+    const todos = PALETA.map(c => c.toLowerCase());
+    const util = todos.filter(c => !patronColoresOff.has(c));
+    return util.length ? util : todos;
   }
+  function dibujarSwatchesPatron(){
+    const cont = document.getElementById('patronSwatches');
+    cont.innerHTML = '';
+    PALETA.forEach(c => {
+      const k = c.toLowerCase();
+      const b = document.createElement('button');
+      b.type = 'button'; b.style.background = c; b.title = c;
+      b.className = patronColoresOff.has(k) ? 'off' : '';
+      b.addEventListener('click', () => {
+        if (patronColoresOff.has(k)) patronColoresOff.delete(k); else patronColoresOff.add(k);
+        b.classList.toggle('off', patronColoresOff.has(k));
+      });
+      cont.appendChild(b);
+    });
+  }
+  dibujarSwatchesPatron();
 
   // Lee los controles del panel
   function leerPatron(){
@@ -2102,7 +2128,7 @@
     // zonas, color y forma
     zonasTodas: true, colorMode: 'zona', colorUnico: '#000000', forma: 'circulo',
     colorZona: { norte: '#0084D4', oeste: '#FE4D02', sur: '#FBC503' },
-    borde: true, colorBorde: '#F0EFEA', puntos: true, nombres: true, nombresVertical: false, tamano: 11, tamanoTexto: 12,
+    borde: false, colorBorde: '#F0EFEA', puntos: true, nombres: true, nombresVertical: false, tamano: 11, tamanoTexto: 12,
     // conexiones
     conexiones: true, nivelConexion: 'altura', arco: 0, mesh: false, curva: false,
     estiloLinea: 'solida', colorLinea: '#211F1B', opacidadLinea: 22, grosorLinea: 1.2,
