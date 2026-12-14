@@ -200,6 +200,10 @@
     background: var(--bg); color: var(--ink); margin-bottom: 8px;
   }
   .fila-2{ display:grid; grid-template-columns: 1fr 1fr; gap:8px; }
+  body.modo-patron .head-label, body.modo-patron #selectPreset, body.modo-patron details.grupo:not(#grupoPatron){ display:none; }
+  body.modo-patron #grupoPatron > summary{ display:none; }
+  .segmented button.active{ background: var(--ink); color: var(--bg); }
+  .fuera, .sel-forma-uni{ display:none !important; }
   .fila-semilla{ display:flex; gap:6px; align-items:flex-start; }
   .fila-semilla input{ flex:1; margin-bottom:8px; text-transform:uppercase; letter-spacing:0.06em; }
   .fila-semilla .btn-mini{ padding:6px 10px; font-size:11px; }
@@ -234,6 +238,10 @@
   <div class="panel-head">
     <h1>Universidades del conurbano</h1>
     <p>16 universidades nacionales del conurbano bonaerense.</p>
+    <div class="segmented" id="selectorModo">
+      <button type="button" id="btnModoMapa" class="active">Mapa</button>
+      <button type="button" id="btnModoPatron">Patrón</button>
+    </div>
     <label class="head-label" for="selectPreset">Ajustes preestablecidos</label>
     <select id="selectPreset">
       <option value="estandar" selected>Estándar</option>
@@ -365,8 +373,8 @@
         </div>
       </div>
 
-      <div class="section-title">Forma</div>
-      <select id="selectFormaGlobal">
+      <div class="section-title fuera">Forma</div>
+      <select id="selectFormaGlobal" class="fuera">
         <option value="circulo">Todos círculos</option>
         <option value="cuadrado">Todos cuadrados</option>
         <option value="rombo">Todos rombos</option>
@@ -380,9 +388,9 @@
       <p class="hint">Elegir una forma o un color global reemplaza los ajustes individuales de ese tipo.</p>
 
       <div class="section-title">Aspecto</div>
-      <div class="toggle-row"><span class="toggle-label">Mostrar puntos</span><div class="switch on" id="togglePoints"></div></div>
-      <div class="toggle-row"><span class="toggle-label">Mostrar borde</span><div class="switch" id="toggleBorde"></div></div>
-      <input type="color" id="colorBorde" value="#F0EFEA">
+      <div class="toggle-row fuera"><span class="toggle-label">Mostrar puntos</span><div class="switch on" id="togglePoints"></div></div>
+      <div class="toggle-row fuera"><span class="toggle-label">Mostrar borde</span><div class="switch" id="toggleBorde"></div></div>
+      <input type="color" id="colorBorde" value="#F0EFEA" class="fuera">
       <div class="slider-row">
         <div class="slider-row-label"><span>Tamaño de los puntos</span><span id="valTamano">11px</span></div>
         <input type="range" id="sliderTamano" min="6" max="80" value="11">
@@ -460,6 +468,7 @@
   <details class="grupo" id="grupoPatron">
     <summary>Patrón (exportar)</summary>
     <div class="grupo-body">
+      <p class="hint">El color, las conexiones y los nombres salen de los ajustes del mapa. <button type="button" class="btn-mini" id="btnPatronEditarMapa">Editar en el mapa</button></p>
       <div class="section-title">Distribución</div>
       <select id="selectPatronDistribucion">
         <option value="grilla">Grilla</option>
@@ -509,30 +518,37 @@
       <p class="hint">Tocá un color para sacarlo o ponerlo. Vale para los modos al azar.</p>
 
       <div class="section-title">Contenido</div>
-      <div class="toggle-row"><span class="toggle-label">Puntos</span><div class="switch on" id="togglePatronPuntos"></div></div>
+      <div class="slider-row">
+        <div class="slider-row-label"><span>Tamaño de los puntos</span><span id="valPatronPunto">11 px</span></div>
+        <input type="range" id="sliderPatronPunto" min="3" max="60" step="1" value="11">
+      </div>
+      <div class="toggle-row fuera"><span class="toggle-label">Puntos</span><div class="switch on" id="togglePatronPuntos"></div></div>
       <div class="toggle-row"><span class="toggle-label">Conexiones</span><div class="switch" id="togglePatronConexiones"></div></div>
       <div class="toggle-row"><span class="toggle-label">Nombres</span><div class="switch" id="togglePatronNombres"></div></div>
-      <p class="hint">Usa la forma, el borde, el tamaño, el color, las conexiones, los nombres y la lente que tengas configurados en el panel. Las imágenes subidas por universidad, las líneas verticales y la sombra no se incluyen.</p>
+      <p class="hint">Usa el color, las conexiones, los nombres y la lente que tengas configurados en el panel. Las imágenes subidas por universidad, las líneas verticales y la sombra no se incluyen.</p>
 
       <div class="section-title">Lienzo</div>
       <div class="fila-2">
         <div><div class="slider-row-label"><span>Ancho (px)</span></div><input type="number" id="inputPatronAncho" min="100" max="20000" step="100" value="3000"></div>
         <div><div class="slider-row-label"><span>Alto (px)</span></div><input type="number" id="inputPatronAlto" min="100" max="20000" step="100" value="3000"></div>
       </div>
+      <div class="slider-row-label"><span>Color de fondo</span></div>
+      <input type="color" id="colorFondoPatron" value="#F0EFEA">
       <select id="selectPatronFondo">
-        <option value="color">Con el color de fondo actual</option>
+        <option value="color">Con color de fondo</option>
         <option value="transparente">Transparente (PNG y SVG)</option>
       </select>
 
       <div class="section-title">Semilla</div>
       <div class="fila-semilla">
-        <input type="text" id="inputPatronSemilla" value="UNICON" maxlength="24" spellcheck="false">
+        <input type="text" id="inputPatronSemilla" value="UNICON" spellcheck="false" autocomplete="off">
         <button type="button" class="btn-mini" id="btnPatronSemilla">Nueva</button>
+        <button type="button" class="btn-mini" id="btnPatronCopiar">Copiar completa</button>
       </div>
-      <p class="hint">La misma semilla con los mismos ajustes da siempre el mismo patrón.</p>
+      <p class="hint">“Copiar completa” guarda la semilla junto con todos los ajustes. Al pegar ese código acá, se cargan todos y el patrón queda idéntico.</p>
 
       <div class="fila-botones" style="flex-wrap:nowrap;">
-        <button type="button" class="btn-accion secundario" id="btnPatronVista">Ver patrón</button>
+        <button type="button" class="btn-accion secundario fuera" id="btnPatronVista">Ver patrón</button>
       </div>
       <div class="fila-botones" style="flex-wrap:nowrap;">
         <button type="button" class="btn-accion" id="btnPatronPNG">PNG</button>
@@ -555,7 +571,7 @@
 
 <div id="patronVista">
   <canvas id="patronCanvas"></canvas>
-  <button type="button" class="btn-mini" id="patronCerrar">Cerrar vista previa (Esc)</button>
+  <button type="button" class="btn-mini" id="patronCerrar">Volver al mapa (Esc)</button>
 </div>
 
 <div class="credit">TFI · Diseño y Comunicación Visual · UNLa</div>
@@ -1626,7 +1642,8 @@
     document.documentElement.style.setProperty('--fondo-mapa', estado.colorFondo);
     if (map.getLayer('fondo')) map.setPaintProperty('fondo', 'background-color', estado.colorFondo);
   }
-  document.getElementById('colorFondo').addEventListener('input', function(){ estado.colorFondo = this.value; aplicarFondo(); });
+  document.getElementById('colorFondo').addEventListener('input', function(){ estado.colorFondo = this.value; aplicarFondo(); document.getElementById('colorFondoPatron').value = this.value; });
+  document.getElementById('colorFondoPatron').addEventListener('input', function(){ fijarColor('colorFondo', this.value); document.getElementById('selectPreset').value = 'personalizado'; });
   document.getElementById('sliderTamanoTexto').addEventListener('input', function(){
     estado.tamanoTexto = parseInt(this.value, 10);
     document.getElementById('valTamanoTexto').textContent = estado.tamanoTexto + ' px';
@@ -1819,7 +1836,7 @@
     if (rmin > rmax) { const t = rmin; rmin = rmax; rmax = t; }
     return {
       distribucion: g('selectPatronDistribucion').value, orientacion: g('selectPatronOrientacion').value,
-      tamano: num('sliderPatronTamano', 700, 50, 3000), separacion: num('sliderPatronSeparacion', 0.8, 0.2, 3),
+      tamano: num('sliderPatronTamano', 700, 50, 3000), separacion: num('sliderPatronSeparacion', 0.8, 0.2, 3), ptam: num('sliderPatronPunto', 11, 3, 60),
       pmin, pmax, rmin, rmax, color: g('selectPatronColor').value,
       puntos: on('togglePatronPuntos'), conexiones: on('togglePatronConexiones'), nombres: on('togglePatronNombres'),
       W: Math.round(num('inputPatronAncho', 3000, 100, 20000)), H: Math.round(num('inputPatronAlto', 3000, 100, 20000)),
@@ -1886,7 +1903,7 @@
     const fondo = c.fondo === 'transparente' ? null : String(estado.colorFondo).toLowerCase();
     const pal = paletaPatron(fondo);
     const colMapa = universidades.map(u => aHex(colorDe(u)).toLowerCase());
-    const size = estado.pointSize * k;
+    const size = c.ptam * k;
     const dentro = (x, y, m) => x > -m && x < W + m && y > -m && y < H + m;
 
     const copias = pos.map((p, i) => {
@@ -2020,6 +2037,7 @@
   }
   function etiquetasPatron(){
     $pt('valPatronTamano').textContent = $pt('sliderPatronTamano').value + ' px';
+    $pt('valPatronPunto').textContent = $pt('sliderPatronPunto').value + ' px';
     $pt('valPatronSeparacion').textContent = parseFloat($pt('sliderPatronSeparacion').value).toFixed(2) + '×';
     $pt('valPatronPitchMin').textContent = $pt('sliderPatronPitchMin').value + '°';
     $pt('valPatronPitchMax').textContent = $pt('sliderPatronPitchMax').value + '°';
@@ -2027,7 +2045,7 @@
     $pt('valPatronRotMax').textContent = $pt('sliderPatronRotMax').value + '°';
     $pt('selectPatronOrientacion').style.display = $pt('selectPatronDistribucion').value === 'ladrillo' ? 'block' : 'none';
   }
-  ['sliderPatronTamano', 'sliderPatronSeparacion', 'sliderPatronPitchMin', 'sliderPatronPitchMax', 'sliderPatronRotMin', 'sliderPatronRotMax',
+  ['sliderPatronTamano', 'sliderPatronPunto', 'sliderPatronSeparacion', 'sliderPatronPitchMin', 'sliderPatronPitchMax', 'sliderPatronRotMin', 'sliderPatronRotMax',
    'selectPatronDistribucion'].forEach(id => $pt(id).addEventListener('input', etiquetasPatron));
   $pt('selectPatronDistribucion').addEventListener('change', etiquetasPatron);
   ['togglePatronPuntos', 'togglePatronConexiones', 'togglePatronNombres'].forEach(id => $pt(id).addEventListener('click', function(){ this.classList.toggle('on'); }));
@@ -2052,21 +2070,32 @@
     clearTimeout(patronTimer);
     patronTimer = setTimeout(renderizarVistaPatron, ms === undefined ? 150 : ms);
   }
+  let grupoPrevio = null;
   function abrirVistaPatron(){
     patronAbierto = true;
-    document.body.classList.add('patron-abierto');
+    document.body.classList.add('patron-abierto', 'modo-patron');
+    $pt('btnModoMapa').classList.remove('active'); $pt('btnModoPatron').classList.add('active');
+    grupoPrevio = document.querySelector('details.grupo[open]:not(#grupoPatron)');
+    $pt('grupoPatron').open = true;
+    $pt('colorFondoPatron').value = estado.colorFondo;
     $pt('btnPatronVista').textContent = 'Ocultar patrón';
     renderizarVistaPatron();
   }
   function cerrarVistaPatron(){
     patronAbierto = false;
     clearTimeout(patronTimer);
-    document.body.classList.remove('patron-abierto');
+    document.body.classList.remove('patron-abierto', 'modo-patron');
+    $pt('btnModoPatron').classList.remove('active'); $pt('btnModoMapa').classList.add('active');
+    $pt('grupoPatron').open = false;
+    if (grupoPrevio) grupoPrevio.open = true;
     $pt('btnPatronVista').textContent = 'Ver patrón';
     msgPatron.textContent = MSG_PATRON;
   }
   $pt('btnPatronVista').addEventListener('click', function(){ if (patronAbierto) cerrarVistaPatron(); else abrirVistaPatron(); });
   $pt('patronCerrar').addEventListener('click', cerrarVistaPatron);
+  $pt('btnPatronEditarMapa').addEventListener('click', cerrarVistaPatron);
+  $pt('btnModoMapa').addEventListener('click', () => { if (patronAbierto) cerrarVistaPatron(); });
+  $pt('btnModoPatron').addEventListener('click', () => { if (!patronAbierto) abrirVistaPatron(); });
   document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && patronAbierto) cerrarVistaPatron(); });
   // cualquier cambio en el panel (incluidos color, forma, conexiones o nombres) actualiza la vista previa
   ['input', 'change', 'click'].forEach(t => $pt('panel').addEventListener(t, function(e){
@@ -2076,9 +2105,19 @@
   }));
 
   // ---- Exportar ----
-  function nombreArchivoPatron(c, ext){
+  // código corto del resultado: cambia si cambia cualquier ajuste que afecte la imagen (colores, tamaño, forma, borde…)
+  function codigoPatron(E){
+    let t = JSON.stringify(E.estilo) + '|' + E.W + 'x' + E.H + '|' + (E.fondo || 'x');
+    E.copias.forEach(cp => {
+      cp.puntos.forEach(q => { t += '|' + Math.round(q.x) + ',' + Math.round(q.y) + ',' + Math.round(q.s) + ',' + q.c + ',' + q.forma; });
+      cp.lineas.forEach(l => { t += '|L' + l.length + ',' + Math.round(l[0][0]) + ',' + Math.round(l[0][1]); });
+      cp.textos.forEach(q => { t += '|T' + Math.round(q.x) + ',' + Math.round(q.y); });
+    });
+    return hashSemilla(t).toString(36).slice(0, 5);
+  }
+  function nombreArchivoPatron(c, ext, E){
     const sem = c.semilla.replace(/[^A-Za-z0-9_-]/g, '') || 'x';
-    return 'patron-' + sem + '-' + c.distribucion + '-' + c.W + 'x' + c.H + '.' + ext;
+    return 'patron-' + sem + '-' + c.distribucion + '-' + c.W + 'x' + c.H + '-' + codigoPatron(E) + '.' + ext;
   }
   function descargarBlob(blob, nombre){
     const a = document.createElement('a');
@@ -2108,7 +2147,7 @@
       blob = await new Promise(res => cv.toBlob(res, formato === 'png' ? 'image/png' : 'image/jpeg', 0.95));
       if (!blob) { msgPatron.textContent = 'El navegador no pudo crear una imagen tan grande. Probá con un tamaño menor o con SVG.'; return; }
     }
-    const nombre = nombreArchivoPatron(c, formato);
+    const nombre = nombreArchivoPatron(c, formato, E);
     descargarBlob(blob, nombre);
     msgPatron.textContent = 'Listo: se descargó ' + nombre + ' (' + E.copias.length + ' copias).';
   }
@@ -2213,7 +2252,7 @@
     try { aplicarPreset(this.value); } finally { aplicandoPreset = false; }
   });
   const NO_SON_AJUSTES = ['selectPreset', 'sliderDuracion', 'selectSentido', 'toggleZoomCursor', 'toggleBloqueoPitch',
-    'btnGirar', 'btnGrabar', 'btnLimpio', 'btnNorte', 'btnRecentrar', 'btnVistaInicial'];
+    'btnModoMapa', 'btnModoPatron', 'btnPatronEditarMapa', 'btnGirar', 'btnGrabar', 'btnLimpio', 'btnNorte', 'btnRecentrar', 'btnVistaInicial'];
   function marcarPersonalizado(e){
     if (aplicandoPreset) return;
     const el = e.target && e.target.closest ? e.target.closest('input, select, .switch, button') : null;
@@ -2224,6 +2263,89 @@
     if (selPreset.value !== 'personalizado') selPreset.value = 'personalizado';
   }
   ['input', 'change', 'click'].forEach(t => document.getElementById('panel').addEventListener(t, marcarPersonalizado));
+
+  // ---- SEMILLA COMPLETA: un código con la semilla y todos los ajustes que afectan al patrón ----
+  const IDS_PATRON = ['selectPatronDistribucion', 'selectPatronOrientacion', 'sliderPatronTamano', 'sliderPatronSeparacion', 'sliderPatronPunto',
+    'sliderPatronPitchMin', 'sliderPatronPitchMax', 'sliderPatronRotMin', 'sliderPatronRotMax', 'selectPatronColor',
+    'togglePatronPuntos', 'togglePatronConexiones', 'togglePatronNombres', 'inputPatronAncho', 'inputPatronAlto', 'selectPatronFondo'];
+  const IDS_MAPA = ['colorUnico', 'toggleLabels', 'toggleNombresVertical',
+    'sliderTamanoTexto', 'toggleEdges', 'selectNivelConexion', 'sliderArco', 'toggleMesh', 'toggleCurva', 'selectEstiloLinea', 'colorLinea',
+    'sliderOpacidadLinea', 'sliderGrosor', 'colorFondo', 'sliderAltura', 'toggleCamSigue', 'sliderCamAltura'];
+  function leerControl(id){ const el = $pt(id); return el.classList.contains('switch') ? el.classList.contains('on') : el.value; }
+  function capturarSemilla(){
+    const r = { v: 1, sem: ($pt('inputPatronSemilla').value || '').trim().toUpperCase(), off: [...patronColoresOff], pal: PALETA };
+    r.p = {}; IDS_PATRON.forEach(id => { r.p[id] = leerControl(id); });
+    r.m = {}; IDS_MAPA.forEach(id => { r.m[id] = leerControl(id); });
+    r.zc = Object.assign({}, coloresPorZona);
+    r.zv = Object.assign({}, estado.zonasVisibles);
+    r.modo = estado.colorMode; r.ale = estado.aleatorioIndividual;
+    r.ca = Object.assign({}, coloresAleatorios);
+    r.co = Object.assign({}, colorOverride); r.fo = Object.assign({}, formaOverride);
+    r.lente = lenteDeseada;
+    return r;
+  }
+  const aB64 = u8 => btoa(String.fromCharCode.apply(null, u8)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const deB64 = t => Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), ch => ch.charCodeAt(0));
+  async function comprimir(u8){
+    const cs = new Blob([u8]).stream().pipeThrough(new CompressionStream('deflate-raw'));
+    return new Uint8Array(await new Response(cs).arrayBuffer());
+  }
+  async function descomprimir(u8){
+    const ds = new Blob([u8]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+    return new Uint8Array(await new Response(ds).arrayBuffer());
+  }
+  async function semillaCompleta(){
+    const u8 = new TextEncoder().encode(JSON.stringify(capturarSemilla()));
+    try { return 'UC1.' + aB64(await comprimir(u8)); } catch (e) { return 'UC0.' + aB64(u8); }
+  }
+  async function leerSemillaCompleta(t){
+    const m = /^UC([01])\.([A-Za-z0-9_-]+)$/.exec(t.trim());
+    if (!m) return null;
+    try {
+      let u8 = deB64(m[2]);
+      if (m[1] === '1') u8 = await descomprimir(u8);
+      const r = JSON.parse(new TextDecoder().decode(u8));
+      return r && r.v === 1 ? r : null;
+    } catch (e) { return null; }
+  }
+  function ponerControl(id, v){
+    const el = $pt(id);
+    if (el.classList.contains('switch')) fijarSwitch(id, v);
+    else if (el.tagName === 'SELECT') fijarSelect(id, v);
+    else { el.value = v; el.dispatchEvent(new Event('input')); }
+  }
+  function aplicarSemillaCompleta(r){
+    aplicandoPreset = true;
+    try {
+      cerrarPaleta();
+      Object.keys(r.zc).forEach(z => fijarColor_(document.querySelector('.zona-color[data-zona="' + z + '"]'), r.zc[z]));
+      document.getElementById({ unico: 'btnColorUnico', individual: 'btnColorIndividual' }[r.modo] || 'btnColorZona').click();   // también borra los individuales
+      if (r.ale !== estado.aleatorioIndividual) document.getElementById('toggleAleatorio') && document.getElementById('toggleAleatorio').click();
+      Object.keys(coloresAleatorios).forEach(k => delete coloresAleatorios[k]); Object.assign(coloresAleatorios, r.ca || {});
+      Object.keys(r.m).forEach(id => { if ($pt(id)) ponerControl(id, r.m[id]); });
+      Object.assign(colorOverride, r.co || {}); Object.assign(formaOverride, r.fo || {});
+      Object.keys(r.zv).forEach(z => { estado.zonasVisibles[z] = r.zv[z]; });
+      aplicarZonas();
+      lenteDeseada = r.lente; elLente.value = r.lente; aplicarLente();
+      renderMarkers(); dibujar();
+      selPreset.value = 'personalizado';
+    } finally { aplicandoPreset = false; }
+    patronColoresOff.clear(); (r.off || []).forEach(c => patronColoresOff.add(c)); dibujarSwatchesPatron();
+    IDS_PATRON.forEach(id => { const el = $pt(id), v = r.p[id]; if (v === undefined) return;
+      if (el.classList.contains('switch')) el.classList.toggle('on', !!v); else el.value = v; });
+    $pt('inputPatronSemilla').value = r.sem || 'UNICON';
+    etiquetasPatron(); programarPatron(0);
+  }
+  $pt('btnPatronCopiar').addEventListener('click', async function(){
+    const t = await semillaCompleta();
+    try { await navigator.clipboard.writeText(t); msgPatron.textContent = 'Semilla completa copiada (' + t.length + ' caracteres). Pegala en el campo de semilla para recuperar todo.'; }
+    catch (e) { $pt('inputPatronSemilla').value = t; $pt('inputPatronSemilla').select(); msgPatron.textContent = 'Copiá el código que quedó en el campo de semilla.'; }
+  });
+  $pt('inputPatronSemilla').addEventListener('change', async function(){
+    const r = await leerSemillaCompleta(this.value);
+    if (r) { aplicarSemillaCompleta(r); msgPatron.textContent = 'Semilla completa cargada: ajustes restaurados.'; }
+    else if (/^UC[01]\./.test(this.value.trim())) { this.value = 'UNICON'; msgPatron.textContent = 'Ese código no es válido.'; }
+  });
 </script>
 
 </body>
