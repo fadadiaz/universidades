@@ -202,6 +202,9 @@
   .fila-2{ display:grid; grid-template-columns: 1fr 1fr; gap:8px; }
   body.modo-patron .head-label, body.modo-patron #selectPreset, body.modo-patron details.grupo:not(#grupoPatron){ display:none; }
   body.modo-patron #grupoPatron > summary{ display:none; }
+  body:not(.modo-patron) #grupoPatron{ display:none; }
+  #patronCanvas.con-foto{ cursor:grab; touch-action:none; }
+  #patronCanvas.con-foto:active{ cursor:grabbing; }
   .segmented button.active{ background: var(--ink); color: var(--bg); }
   .fuera, .sel-forma-uni{ display:none !important; }
   .fila-semilla{ display:flex; gap:6px; align-items:flex-start; }
@@ -469,6 +472,34 @@
     <summary>Patrón (exportar)</summary>
     <div class="grupo-body">
       <p class="hint">El color, las conexiones y los nombres salen de los ajustes del mapa. <button type="button" class="btn-mini" id="btnPatronEditarMapa">Editar en el mapa</button></p>
+      <div class="section-title">Foto</div>
+      <input type="file" id="fileFoto" accept="image/*" style="display:none">
+      <div class="fila-botones" style="flex-wrap:nowrap;">
+        <button type="button" class="btn-accion secundario" id="btnFotoElegir">Elegir foto</button>
+        <button type="button" class="btn-accion secundario" id="btnFotoQuitar">Quitar</button>
+      </div>
+      <p class="hint" id="msgFoto">Sin foto. Los puntos recortan la foto como ventanas. Con la foto cargada, arrastrala sobre la vista previa y usá la rueda para cambiar el tamaño.</p>
+      <select id="selectFotoAjuste">
+        <option value="recortada">Recortada (llena el lienzo)</option>
+        <option value="ajustada">Ajustada (se ve entera)</option>
+      </select>
+      <div class="slider-row">
+        <div class="slider-row-label"><span>Tamaño de la foto</span><span id="valFotoEscala">100%</span></div>
+        <input type="range" id="sliderFotoEscala" min="10" max="500" step="1" value="100">
+      </div>
+      <div class="slider-row">
+        <div class="slider-row-label"><span>Posición horizontal</span><span id="valFotoX">0%</span></div>
+        <input type="range" id="sliderFotoX" min="-100" max="100" step="0.1" value="0">
+      </div>
+      <div class="slider-row">
+        <div class="slider-row-label"><span>Posición vertical</span><span id="valFotoY">0%</span></div>
+        <input type="range" id="sliderFotoY" min="-100" max="100" step="0.1" value="0">
+      </div>
+      <div class="slider-row">
+        <div class="slider-row-label"><span>Puntos con foto</span><span id="valFotoPct">50%</span></div>
+        <input type="range" id="sliderFotoPct" min="0" max="100" step="1" value="50">
+      </div>
+
       <div class="section-title">Distribución</div>
       <select id="selectPatronDistribucion">
         <option value="grilla">Grilla</option>
@@ -533,7 +564,7 @@
         <div><div class="slider-row-label"><span>Alto (px)</span></div><input type="number" id="inputPatronAlto" min="100" max="20000" step="100" value="3000"></div>
       </div>
       <div class="slider-row-label"><span>Color de fondo</span></div>
-      <input type="color" id="colorFondoPatron" value="#F0EFEA">
+      <input type="color" id="colorFondoPatron" value="#FFFFFF">
       <select id="selectPatronFondo">
         <option value="color">Con color de fondo</option>
         <option value="transparente">Transparente (PNG y SVG)</option>
@@ -1642,8 +1673,7 @@
     document.documentElement.style.setProperty('--fondo-mapa', estado.colorFondo);
     if (map.getLayer('fondo')) map.setPaintProperty('fondo', 'background-color', estado.colorFondo);
   }
-  document.getElementById('colorFondo').addEventListener('input', function(){ estado.colorFondo = this.value; aplicarFondo(); document.getElementById('colorFondoPatron').value = this.value; });
-  document.getElementById('colorFondoPatron').addEventListener('input', function(){ fijarColor('colorFondo', this.value); document.getElementById('selectPreset').value = 'personalizado'; });
+  document.getElementById('colorFondo').addEventListener('input', function(){ estado.colorFondo = this.value; aplicarFondo(); });
   document.getElementById('sliderTamanoTexto').addEventListener('input', function(){
     estado.tamanoTexto = parseInt(this.value, 10);
     document.getElementById('valTamanoTexto').textContent = estado.tamanoTexto + ' px';
@@ -1802,6 +1832,7 @@
 
   // Colores al azar: la paleta rápida, sin el color que coincide con el fondo (se vería invisible)
   const patronColoresOff = new Set();
+  let fotoBmp = null, fotoNombre = '', fotoMini = '';
   function paletaPatron(fondo){
     const todos = PALETA.map(c => c.toLowerCase());
     const util = todos.filter(c => !patronColoresOff.has(c));
@@ -1822,6 +1853,17 @@
       });
       cont.appendChild(b);
     });
+    // la foto es un color más
+    const bf = document.createElement('button');
+    bf.type = 'button'; bf.title = fotoBmp ? 'Foto' : 'Foto (todavía no hay una cargada)';
+    bf.style.background = fotoMini ? 'center/cover url(' + fotoMini + ')' : 'repeating-linear-gradient(45deg,#ddd 0 4px,#fff 4px 8px)';
+    bf.className = patronColoresOff.has('foto') ? 'off' : '';
+    bf.addEventListener('click', () => {
+      if (patronColoresOff.has('foto')) patronColoresOff.delete('foto'); else patronColoresOff.add('foto');
+      bf.classList.toggle('off', patronColoresOff.has('foto'));
+      if (typeof programarPatron === 'function') programarPatron();
+    });
+    cont.appendChild(bf);
   }
   dibujarSwatchesPatron();
 
@@ -1840,7 +1882,9 @@
       pmin, pmax, rmin, rmax, color: g('selectPatronColor').value,
       puntos: on('togglePatronPuntos'), conexiones: on('togglePatronConexiones'), nombres: on('togglePatronNombres'),
       W: Math.round(num('inputPatronAncho', 3000, 100, 20000)), H: Math.round(num('inputPatronAlto', 3000, 100, 20000)),
-      fondo: g('selectPatronFondo').value, semilla: (g('inputPatronSemilla').value || '').trim().toUpperCase() || 'UNICON',
+      fondo: g('selectPatronFondo').value, fondoColor: g('colorFondoPatron').value,
+      fotoAjuste: g('selectFotoAjuste').value, fotoEscala: num('sliderFotoEscala', 100, 10, 500) / 100,
+      fotoX: num('sliderFotoX', 0, -100, 100) / 100, fotoY: num('sliderFotoY', 0, -100, 100) / 100, fotoPct: num('sliderFotoPct', 50, 0, 100) / 100, semilla: (g('inputPatronSemilla').value || '').trim().toUpperCase() || 'UNICON',
       fov: lenteDeseada, elev: alturaCamara(),
     };
   }
@@ -1900,9 +1944,17 @@
       });
     }
 
-    const fondo = c.fondo === 'transparente' ? null : String(estado.colorFondo).toLowerCase();
+    const fondo = c.fondo === 'transparente' ? null : String(c.fondoColor).toLowerCase();
     const pal = paletaPatron(fondo);
     const colMapa = universidades.map(u => aHex(colorDe(u)).toLowerCase());
+    const fotoOn = !!fotoBmp && !patronColoresOff.has('foto') && c.fotoPct > 0;
+    let fotoRect = null;
+    if (fotoOn) {
+      const iw = fotoBmp.width, ih = fotoBmp.height;
+      const base = c.fotoAjuste === 'ajustada' ? Math.min(W / iw, H / ih) : Math.max(W / iw, H / ih);
+      const w = iw * base * c.fotoEscala, h = ih * base * c.fotoEscala;
+      fotoRect = { x: (W - w) / 2 + c.fotoX * W, y: (H - h) / 2 + c.fotoY * H, w, h };
+    }
     const size = c.ptam * k;
     const dentro = (x, y, m) => x > -m && x < W + m && y > -m && y < H + m;
 
@@ -1913,6 +1965,10 @@
       const pick = () => pal[Math.floor(r() * pal.length)];
       const colCopia = pick(), colZona = { norte: pick(), oeste: pick(), sur: pick() };
       const colPunto = universidades.map(pick);
+      // la foto se sortea aparte: así activarla o moverla no cambia el resto del azar
+      const rf = prng(c.semilla + '#foto' + i);
+      const fCopia = rf() < c.fotoPct, fZona = { norte: rf() < c.fotoPct, oeste: rf() < c.fotoPct, sur: rf() < c.fotoPct };
+      const fPunto = universidades.map(() => rf() < c.fotoPct);
       const cam = crearCamara({ center: VISTA_INICIAL.center, zoom: VISTA_INICIAL.zoom, pitch, bearing, fov: c.fov, W: REF, H: REF, elev: c.elev });
       const cp = { i, z, pitch, bearing, cx: p[0], cy: p[1], lineas: [], puntos: [], textos: [] };
       const aPantalla = q => [p[0] + k * (q[0] - REF / 2), p[1] + k * (q[1] - REF / 2)];
@@ -1929,7 +1985,8 @@
         const s = aPantalla(q);
         if (!dentro(s[0], s[1], size * 3)) return;
         const col = c.color === 'copia' ? colCopia : c.color === 'zona' ? colZona[g.u.zona] : c.color === 'punto' ? colPunto[g.idx] : colMapa[g.idx];
-        if (c.puntos) cp.puntos.push({ x: s[0], y: s[1], s: size, forma: formaDe(g.u), c: col, idx: g.idx });
+        const esFoto = fotoOn && (c.color === 'copia' ? fCopia : c.color === 'zona' ? fZona[g.u.zona] : fPunto[g.idx]);
+        if (c.puntos) cp.puntos.push({ x: s[0], y: s[1], s: size, forma: formaDe(g.u), c: col, idx: g.idx, foto: esFoto });
         if (c.nombres) cp.textos.push({ x: s[0], y: s[1], s: size, txt: g.u.sigla, idx: g.idx });
       });
       return cp;
@@ -1938,6 +1995,7 @@
 
     return {
       W, H, k, fondo, copias,
+      foto: fotoOn ? { bmp: fotoBmp, rect: fotoRect, nombre: fotoNombre } : null,
       estilo: {
         lineaColor: String(estado.lineColor).toLowerCase(), lineaOpacidad: estado.lineOpacity, lineaGrosor: estado.lineWeight * k,
         dash: (DASH[estado.lineEstilo] || []).map(v => v * k),
@@ -1959,6 +2017,12 @@
     ctx.clearRect(0, 0, E.W, E.H);
     if (E.fondo) { ctx.fillStyle = E.fondo; ctx.fillRect(0, 0, E.W, E.H); }
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    let fotoPat = null;
+    if (E.foto) {
+      fotoPat = ctx.createPattern(E.foto.bmp, 'no-repeat');
+      const r = E.foto.rect;
+      fotoPat.setTransform(new DOMMatrix().translate(r.x, r.y).scale(r.w / E.foto.bmp.width, r.h / E.foto.bmp.height));
+    }
     E.copias.forEach(cp => {
       if (cp.lineas.length) {
         ctx.save();
@@ -1968,6 +2032,11 @@
       }
       cp.puntos.forEach(p => {
         const path = pathsUnit[p.forma] || pathsUnit.circulo;
+        if (p.foto && fotoPat) {
+          const pth = new Path2D(); pth.addPath(path, new DOMMatrix([p.s, 0, 0, p.s, p.x, p.y]));
+          ctx.fillStyle = fotoPat; ctx.fill(pth);
+          return;
+        }
         ctx.save(); ctx.translate(p.x, p.y);
         if (st.conBorde) {
           ctx.save(); ctx.scale(p.s, p.s); ctx.fillStyle = st.colorBorde; ctx.fill(path); ctx.restore();
@@ -1995,6 +2064,13 @@
   function escenaASvg(E){
     const st = E.estilo, n2 = v => redondear(v, 2);
     const o = ['<svg xmlns="http://www.w3.org/2000/svg" width="' + E.W + '" height="' + E.H + '" viewBox="0 0 ' + E.W + ' ' + E.H + '">'];
+    if (E.foto) {
+      const bm = E.foto.bmp, m = Math.min(1, 2000 / Math.max(bm.width, bm.height)), r = E.foto.rect;
+      const cv = document.createElement('canvas'); cv.width = Math.round(bm.width * m); cv.height = Math.round(bm.height * m);
+      cv.getContext('2d').drawImage(bm, 0, 0, cv.width, cv.height);
+      o.push('<defs><pattern id="foto" patternUnits="userSpaceOnUse" x="' + n2(r.x) + '" y="' + n2(r.y) + '" width="' + n2(r.w) + '" height="' + n2(r.h) + '">' +
+             '<image href="' + cv.toDataURL('image/jpeg', 0.88) + '" width="' + n2(r.w) + '" height="' + n2(r.h) + '" preserveAspectRatio="none"/></pattern></defs>');
+    }
     if (E.fondo) o.push('<rect id="fondo" width="' + E.W + '" height="' + E.H + '" fill="' + E.fondo + '"/>');
     E.copias.forEach((cp, idx) => {
       o.push('<g id="copia-' + (idx + 1) + '" data-inclinacion="' + n2(cp.pitch) + '" data-rotacion="' + n2(cp.bearing) + '">');
@@ -2008,7 +2084,7 @@
         if (st.conBorde) {
           o.push('<path d="' + dForma(p.forma, p.x, p.y, p.s) + '" fill="' + st.colorBorde + '"/>');
           o.push('<path d="' + dForma(p.forma, p.x, p.y, Math.max(0.5, p.s - 2 * st.bw)) + '" fill="' + p.c + '"/>');
-        } else o.push('<path d="' + dForma(p.forma, p.x, p.y, p.s) + '" fill="' + p.c + '"/>');
+        } else o.push('<path d="' + dForma(p.forma, p.x, p.y, p.s) + '" fill="' + (p.foto ? 'url(#foto)' : p.c) + '"/>');
       });
       if (cp.textos.length) {
         o.push('<g font-family="' + xmlEsc(FUENTE_NOMBRES.replace(/"/g, '')) + '" font-weight="500" font-size="' + n2(st.textoPx) + '" fill="' + st.textoColor + '">');
@@ -2038,6 +2114,10 @@
   function etiquetasPatron(){
     $pt('valPatronTamano').textContent = $pt('sliderPatronTamano').value + ' px';
     $pt('valPatronPunto').textContent = $pt('sliderPatronPunto').value + ' px';
+    $pt('valFotoEscala').textContent = $pt('sliderFotoEscala').value + '%';
+    $pt('valFotoX').textContent = Math.round($pt('sliderFotoX').value) + '%';
+    $pt('valFotoY').textContent = Math.round($pt('sliderFotoY').value) + '%';
+    $pt('valFotoPct').textContent = $pt('sliderFotoPct').value + '%';
     $pt('valPatronSeparacion').textContent = parseFloat($pt('sliderPatronSeparacion').value).toFixed(2) + '×';
     $pt('valPatronPitchMin').textContent = $pt('sliderPatronPitchMin').value + '°';
     $pt('valPatronPitchMax').textContent = $pt('sliderPatronPitchMax').value + '°';
@@ -2045,7 +2125,7 @@
     $pt('valPatronRotMax').textContent = $pt('sliderPatronRotMax').value + '°';
     $pt('selectPatronOrientacion').style.display = $pt('selectPatronDistribucion').value === 'ladrillo' ? 'block' : 'none';
   }
-  ['sliderPatronTamano', 'sliderPatronPunto', 'sliderPatronSeparacion', 'sliderPatronPitchMin', 'sliderPatronPitchMax', 'sliderPatronRotMin', 'sliderPatronRotMax',
+  ['sliderPatronTamano', 'sliderPatronPunto', 'sliderFotoEscala', 'sliderFotoX', 'sliderFotoY', 'sliderFotoPct', 'sliderPatronSeparacion', 'sliderPatronPitchMin', 'sliderPatronPitchMax', 'sliderPatronRotMin', 'sliderPatronRotMax',
    'selectPatronDistribucion'].forEach(id => $pt(id).addEventListener('input', etiquetasPatron));
   $pt('selectPatronDistribucion').addEventListener('change', etiquetasPatron);
   ['togglePatronPuntos', 'togglePatronConexiones', 'togglePatronNombres'].forEach(id => $pt(id).addEventListener('click', function(){ this.classList.toggle('on'); }));
@@ -2077,7 +2157,6 @@
     $pt('btnModoMapa').classList.remove('active'); $pt('btnModoPatron').classList.add('active');
     grupoPrevio = document.querySelector('details.grupo[open]:not(#grupoPatron)');
     $pt('grupoPatron').open = true;
-    $pt('colorFondoPatron').value = estado.colorFondo;
     $pt('btnPatronVista').textContent = 'Ocultar patrón';
     renderizarVistaPatron();
   }
@@ -2108,8 +2187,9 @@
   // código corto del resultado: cambia si cambia cualquier ajuste que afecte la imagen (colores, tamaño, forma, borde…)
   function codigoPatron(E){
     let t = JSON.stringify(E.estilo) + '|' + E.W + 'x' + E.H + '|' + (E.fondo || 'x');
+    if (E.foto) t += '|foto' + E.foto.nombre + E.foto.bmp.width + 'x' + E.foto.bmp.height + [E.foto.rect.x, E.foto.rect.y, E.foto.rect.w].map(Math.round).join(',');
     E.copias.forEach(cp => {
-      cp.puntos.forEach(q => { t += '|' + Math.round(q.x) + ',' + Math.round(q.y) + ',' + Math.round(q.s) + ',' + q.c + ',' + q.forma; });
+      cp.puntos.forEach(q => { t += '|' + Math.round(q.x) + ',' + Math.round(q.y) + ',' + Math.round(q.s) + ',' + q.c + ',' + q.forma + (q.foto ? ',F' : ''); });
       cp.lineas.forEach(l => { t += '|L' + l.length + ',' + Math.round(l[0][0]) + ',' + Math.round(l[0][1]); });
       cp.textos.forEach(q => { t += '|T' + Math.round(q.x) + ',' + Math.round(q.y); });
     });
@@ -2140,7 +2220,7 @@
     if (formato === 'svg') {
       blob = new Blob([escenaASvg(E)], { type: 'image/svg+xml' });
     } else {
-      if (formato === 'jpg' && !E.fondo) E.fondo = String(estado.colorFondo).toLowerCase();   // el JPG no tiene transparencia
+      if (formato === 'jpg' && !E.fondo) E.fondo = String(c.fondoColor).toLowerCase();   // el JPG no tiene transparencia
       const cv = document.createElement('canvas');
       cv.width = c.W; cv.height = c.H;
       pintarCanvas(cv.getContext('2d'), E, 1);
@@ -2267,7 +2347,8 @@
   // ---- SEMILLA COMPLETA: un código con la semilla y todos los ajustes que afectan al patrón ----
   const IDS_PATRON = ['selectPatronDistribucion', 'selectPatronOrientacion', 'sliderPatronTamano', 'sliderPatronSeparacion', 'sliderPatronPunto',
     'sliderPatronPitchMin', 'sliderPatronPitchMax', 'sliderPatronRotMin', 'sliderPatronRotMax', 'selectPatronColor',
-    'togglePatronPuntos', 'togglePatronConexiones', 'togglePatronNombres', 'inputPatronAncho', 'inputPatronAlto', 'selectPatronFondo'];
+    'togglePatronPuntos', 'togglePatronConexiones', 'togglePatronNombres', 'inputPatronAncho', 'inputPatronAlto', 'selectPatronFondo', 'colorFondoPatron',
+    'selectFotoAjuste', 'sliderFotoEscala', 'sliderFotoX', 'sliderFotoY', 'sliderFotoPct'];
   const IDS_MAPA = ['colorUnico', 'toggleLabels', 'toggleNombresVertical',
     'sliderTamanoTexto', 'toggleEdges', 'selectNivelConexion', 'sliderArco', 'toggleMesh', 'toggleCurva', 'selectEstiloLinea', 'colorLinea',
     'sliderOpacidadLinea', 'sliderGrosor', 'colorFondo', 'sliderAltura', 'toggleCamSigue', 'sliderCamAltura'];
@@ -2336,6 +2417,57 @@
     $pt('inputPatronSemilla').value = r.sem || 'UNICON';
     etiquetasPatron(); programarPatron(0);
   }
+  // ---- Foto de fondo ----
+  function marcarFoto(){
+    $pt('patronCanvas').classList.toggle('con-foto', !!fotoBmp);
+    $pt('msgFoto').textContent = fotoBmp ? fotoNombre + ' · ' + fotoBmp.width + ' × ' + fotoBmp.height + ' px. Arrastrala sobre la vista previa; la rueda cambia el tamaño. La foto no se guarda en la semilla.'
+      : 'Sin foto. Los puntos recortan la foto como ventanas. Con la foto cargada, arrastrala sobre la vista previa y usá la rueda para cambiar el tamaño.';
+    dibujarSwatchesPatron();
+  }
+  $pt('btnFotoElegir').addEventListener('click', () => $pt('fileFoto').click());
+  $pt('fileFoto').addEventListener('change', function(){
+    const f = this.files && this.files[0];
+    if (!f) return;
+    const img = new Image();
+    const url = URL.createObjectURL(f);
+    img.onload = () => {
+      const m = Math.min(1, 3000 / Math.max(img.naturalWidth, img.naturalHeight));
+      const cv = document.createElement('canvas'); cv.width = Math.round(img.naturalWidth * m); cv.height = Math.round(img.naturalHeight * m);
+      cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+      const mini = document.createElement('canvas'); mini.width = mini.height = 40;
+      const mm = Math.max(40 / cv.width, 40 / cv.height);
+      mini.getContext('2d').drawImage(cv, (40 - cv.width * mm) / 2, (40 - cv.height * mm) / 2, cv.width * mm, cv.height * mm);
+      fotoBmp = cv; fotoNombre = f.name; fotoMini = mini.toDataURL('image/jpeg', 0.7);
+      URL.revokeObjectURL(url);
+      patronColoresOff.delete('foto');
+      $pt('selectFotoAjuste').value = 'recortada';
+      [['sliderFotoEscala', 100], ['sliderFotoX', 0], ['sliderFotoY', 0]].forEach(a => { $pt(a[0]).value = a[1]; });
+      etiquetasPatron(); marcarFoto(); programarPatron(0);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); $pt('msgFoto').textContent = 'No se pudo leer esa imagen.'; };
+    img.src = url;
+    this.value = '';
+  });
+  $pt('btnFotoQuitar').addEventListener('click', () => { fotoBmp = null; fotoNombre = ''; fotoMini = ''; etiquetasPatron(); marcarFoto(); programarPatron(0); });
+  (function(){
+    const cv = $pt('patronCanvas'); let arr = null;
+    const mover = (id, d) => { const el = $pt(id); el.value = Math.max(+el.min, Math.min(+el.max, (+el.value) + d)); el.dispatchEvent(new Event('input', { bubbles: true })); };
+    cv.addEventListener('pointerdown', e => { if (!fotoBmp) return; arr = { x: e.clientX, y: e.clientY }; cv.setPointerCapture(e.pointerId); });
+    cv.addEventListener('pointermove', e => {
+      if (!arr) return;
+      const r = cv.getBoundingClientRect();
+      mover('sliderFotoX', (e.clientX - arr.x) / r.width * 100); mover('sliderFotoY', (e.clientY - arr.y) / r.height * 100);
+      arr = { x: e.clientX, y: e.clientY };
+    });
+    cv.addEventListener('pointerup', () => { arr = null; });
+    cv.addEventListener('wheel', e => {
+      if (!fotoBmp) return;
+      e.preventDefault();
+      const el = $pt('sliderFotoEscala');
+      el.value = Math.max(+el.min, Math.min(+el.max, Math.round((+el.value) * Math.exp(-e.deltaY * 0.0015))));
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+    }, { passive: false });
+  })();
   $pt('btnPatronCopiar').addEventListener('click', async function(){
     const t = await semillaCompleta();
     try { await navigator.clipboard.writeText(t); msgPatron.textContent = 'Semilla completa copiada (' + t.length + ' caracteres). Pegala en el campo de semilla para recuperar todo.'; }
