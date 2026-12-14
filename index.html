@@ -551,7 +551,7 @@
       <div class="section-title">Contenido</div>
       <div class="slider-row">
         <div class="slider-row-label"><span>Tamaño de los puntos</span><span id="valPatronPunto">11 px</span></div>
-        <input type="range" id="sliderPatronPunto" min="3" max="60" step="1" value="11">
+        <input type="range" id="sliderPatronPunto" min="3" max="100" step="1" value="11">
       </div>
       <div class="toggle-row fuera"><span class="toggle-label">Puntos</span><div class="switch on" id="togglePatronPuntos"></div></div>
       <div class="toggle-row"><span class="toggle-label">Conexiones</span><div class="switch" id="togglePatronConexiones"></div></div>
@@ -1878,7 +1878,7 @@
     if (rmin > rmax) { const t = rmin; rmin = rmax; rmax = t; }
     return {
       distribucion: g('selectPatronDistribucion').value, orientacion: g('selectPatronOrientacion').value,
-      tamano: num('sliderPatronTamano', 700, 50, 3000), separacion: num('sliderPatronSeparacion', 0.8, 0.2, 3), ptam: num('sliderPatronPunto', 11, 3, 60),
+      tamano: num('sliderPatronTamano', 700, 50, 3000), separacion: num('sliderPatronSeparacion', 0.8, 0.2, 3), ptam: num('sliderPatronPunto', 11, 3, 100),
       pmin, pmax, rmin, rmax, color: g('selectPatronColor').value,
       puntos: on('togglePatronPuntos'), conexiones: on('togglePatronConexiones'), nombres: on('togglePatronNombres'),
       W: Math.round(num('inputPatronAncho', 3000, 100, 20000)), H: Math.round(num('inputPatronAlto', 3000, 100, 20000)),
